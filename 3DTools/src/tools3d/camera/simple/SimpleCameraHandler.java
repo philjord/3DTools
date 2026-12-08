@@ -91,7 +91,39 @@ public class SimpleCameraHandler extends BranchGroup {
 		worldRotateTransformGroup.getTransform(worldInitialTransform);
 		worldRotateTransformGroup.getTransform(modelInialTransform);
 
-		orbitMouseRotate = new OrbitBehavior(canvas3D);
+		//NifSkope allow roations toward camera and around Y, I can't reproduce 
+		// instead I'll allow 1 axis per event to decrease smooshing
+		orbitMouseRotate = new OrbitBehavior(canvas3D) {
+			int lastX = 0;
+			int lastY = 0;
+			@Override
+			protected void processMouseEvent(MouseEvent evt) {
+				if (evt.getEventType() == MouseEvent.EVENT_MOUSE_DRAGGED) {
+					double xFact = this.getRotXFactor();
+					double yFact = this.getRotYFactor();
+					
+					int x = evt.getX()- lastX;
+					int y = evt.getY()- lastY;
+					//Notice no setters but the array can be got
+					if (Math.abs(x) >= Math.abs(y))
+						this.setRotYFactor(0);
+					else
+						this.setRotXFactor(0);
+
+					super.processMouseEvent(evt);
+
+					//set it back cos the same event is reused
+					this.setRotXFactor(xFact);
+					this.setRotYFactor(yFact);
+					
+					lastX = evt.getX();
+					lastY = evt.getY();
+						
+				} else {
+					super.processMouseEvent(evt);
+				}
+			}
+		};
 		orbitMouseRotate.setSchedulingBounds(new BoundingSphere(new Point3d(0.0, 0.0, 0.0), Double.POSITIVE_INFINITY));
 		orbitMouseRotate.setEnable(false);		
 		orbitMouseRotate.setViewingPlatform(viewingPlatform); //extra call
